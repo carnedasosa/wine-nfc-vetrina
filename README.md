@@ -4,19 +4,23 @@ Una web app per fiere del vino. Avvicini il telefono al tag NFC sul tavolo di un
 
 L'ho progettata e sviluppata per la fiera **Sovranaturale** (Bari, 25 e 26 ottobre 2026). Questa è la versione pubblica: **cantine, vini e nickname sono inventati**.
 
+**[Prova la demo online](https://wine-nfc-vetrina.vercel.app)**
+
 | Tag | Vino | Assaggio | Wine DNA |
 |---|---|---|---|
 | ![Quattro fogli con i tag simulati](docs/schermate/telefono-1-tag.png) | ![Pagina di una cantina con la scelta del vino](docs/schermate/telefono-2-vino.png) | ![Intensità ed emozione dell'assaggio](docs/schermate/telefono-3-assaggio.png) | ![Riepilogo Wine DNA](docs/schermate/telefono-5-wine-dna.png) |
 
 ## Provala
 
-Serve solo Node.js 22.13 o successivo, nella serie 22. Niente `npm install`, email, database o chiavi.
+Online: <https://wine-nfc-vetrina.vercel.app>. Tocca uno dei quattro fogli: al posto del tag NFC c'è un link dello stesso tipo. Non servono email né account, e gli assaggi restano nella scheda del browser.
+
+Sul tuo computer serve solo Node.js 22.13 o successivo, nella serie 22, senza `npm install`, database o chiavi:
 
 ```sh
 node scripts/demo.cjs
 ```
 
-Apri <http://localhost:4180> e tocca uno dei quattro fogli: al posto del tag NFC c'è un link dello stesso tipo. Gli assaggi restano nella scheda del browser.
+Poi apri <http://localhost:4180>.
 
 ## Il problema
 
