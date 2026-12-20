@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#5e4795">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Passaporto del vino · Demo</title>
+<meta name="description" content="Demo di un’app per fiere del vino: tocchi un tag NFC, scegli il vino, registri l’assaggio e scopri il tuo Wine DNA. Dati inventati.">
+<link rel="preload" href="/assets/fonts/PatrickHand-Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="/assets/fonts/GochiHand-Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="demo/demo.css">
+<link rel="icon" href="/assets/brand/icona.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+</head>
+<body data-theme="burro">
+
+<!-- Solo demo: striscia informativa e tavolo con i tag simulati. -->
+<aside class="demo-bar" aria-label="Informazioni sulla demo">
+  <span>Demo · dati inventati</span>
+  <button type="button" id="demo-open-btn">Simula un tag</button>
+</aside>
+<dialog class="demo-tavolo" id="demo-tavolo" aria-labelledby="demo-title">
+  <p class="onboarding-eyebrow">Demo · cantine e vini inventati</p>
+  <h1 class="demo-title" id="demo-title" tabindex="-1" autofocus>Tocca un <em>tag</em></h1>
+  <p class="demo-intro">In fiera si avvicina il telefono al tag NFC sul tavolo della cantina, e il tag apre un link. Qui basta toccare un foglio: il link è dello stesso tipo.</p>
+  <ul class="demo-fogli" id="demo-fogli"></ul>
+  <p class="demo-nota">Non servono email né account. Quello che registri resta in questa scheda del browser.</p>
+  <button type="button" class="btn-secondary" id="demo-close-btn">Vai al passaporto</button>
+</dialog>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<!-- ═══════════════════════════════
+     SCREEN 0 — LOADING
+══════════════════════════════════ -->
+<div class="screen active" id="screen-loading" data-theme="viola">
+  <div class="onboarding-inner">
+    <!-- wine-loader inserito -->
+    <div class="wine-loader">
+      <svg viewBox="0 0 120 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Caricamento in corso">
+        <defs>
+          <clipPath id="wlBowlClip">
+            <path d="M34,18 C18,18 14,40 17,58 C20,82 36,100 60,116 C84,100 100,82 103,58 C106,40 102,18 86,18 Z"/>
+          </clipPath>
+          <linearGradient id="wlWineGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--wine-top)"/>
+            <stop offset="100%" stop-color="var(--wine-bottom)"/>
+          </linearGradient>
+        </defs>
+
+        <!-- vino: clip statico sull'interno reale del calice + gruppo animato via transform -->
+        <g clip-path="url(#wlBowlClip)">
+          <g class="liquid-group">
+            <rect x="8" y="0" width="104" height="150" fill="url(#wlWineGradient)"/>
+            <ellipse class="liquid-surface" cx="60" cy="0" rx="46" ry="3.5"/>
+          </g>
+        </g>
+
+        <!-- getto che versa: shape affusolata (non un rettangolo) -->
+        <path class="pour-stream" d="M53,0 C52,6 52,14 55,25 L59,25 C62,14 62,6 61,0 Z"/>
+
+        <!-- calice: un unico contorno sottile, coppa + stelo + base -->
+        <path class="glass-outline" d="M34,18 C18,18 14,40 17,58 C20,82 36,100 60,116 C84,100 100,82 103,58 C106,40 102,18 86,18"/>
+        <ellipse class="glass-outline" cx="60" cy="18" rx="26" ry="4"/>
+        <line class="glass-outline" x1="60" y1="116" x2="60" y2="155"/>
+        <ellipse class="glass-outline" cx="60" cy="158" rx="16" ry="4.5"/>
+      </svg>
+    </div>
+    <div class="loading-text-carousel">
+      <span>Versando nel calice...</span>
+      <span>Svegliando i profumi...</span>
+      <span>Decifrando il Wine DNA...</span>
+    </div>
+    <p class='empty-state-text' id='loading-status' aria-live='polite'></p><button id="loading-retry-btn" class="btn-secondary" type="button" hidden>Riprova</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN 1 — ONBOARDING
+══════════════════════════════════ -->
+<div class="screen" id="screen-onboarding">
+  <div class="onboarding-inner">
+    <div class="event-brand event-brand-welcome">
+      <img src="/assets/brand/marchio-viola.svg" alt="" width="240" height="90" fetchpriority="high">
+    </div>
+    <p class="onboarding-eyebrow">Demo con dati inventati</p>
+    <h1 class="onboarding-title">Il tuo <em>Passaporto</em> del vino</h1>
+    <p class="onboarding-sub">Scopri i vini, custodisci ogni assaggio e trova il tuo Wine DNA.</p>
+
+    <div class="input-group">
+      <label class="input-label" for="input-nome">Nome</label>
+      <input class="input-field" type="text" id="input-nome" placeholder="Come ti chiami?" autocomplete="given-name">
+    </div>
+    <div class="input-group">
+      <label class="input-label" for="input-email">Email</label>
+      <input class="input-field" type="email" id="input-email" placeholder="Per il codice di accesso" autocomplete="email">
+    </div>
+
+    <div id="onboarding-otp-group" hidden>
+      <p class="empty-state-text" id="onboarding-otp-hint" aria-live="polite"></p>
+      <div class="input-group">
+        <label class="input-label" for="input-otp">Codice di verifica</label>
+        <input class="input-field" type="text" id="input-otp" placeholder="Codice ricevuto via email" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}">
+      </div>
+    </div>
+
+    <p class="empty-state-text">Demo: nessuna email viene inviata. Scrivi un indirizzo inventato e usa il codice <strong>123456</strong>.</p>
+    <button class="btn-primary" id="onboarding-request-btn" type="button">Invia il codice →</button>
+    <button class="btn-primary" id="onboarding-verify-btn" type="button" hidden>Verifica e inizia →</button>
+    <button class="btn-secondary" id="onboarding-resend-btn" type="button" hidden>Reinvia il codice</button>
+    <button class="btn-secondary" id="onboarding-reset-btn" type="button" hidden>Usa un’altra email</button>
+
+    <div class="fiera-badge">
+      <div class="fiera-dot"></div>
+      <span class="fiera-name">Fiera dimostrativa</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN 2 — PASSAPORTO HOME
+══════════════════════════════════ -->
+<div class="screen" id="screen-home">
+  <div class="top-bar">
+    <div class="passport-brand">
+      <div class="event-brand event-brand-compact">
+        <img src="/assets/brand/marchio-viola.svg" alt="" width="100" height="38">
+      </div>
+      <div class="top-bar-logo">Passaporto</div>
+    </div>
+    <div class="top-bar-right">
+      <div class="tap-hint">
+        <div class="tap-hint-dot"></div>
+        <span>Tocca il tag della cantina</span>
+      </div>
+      <button class="gear-btn js-open-settings" type="button" aria-label="Impostazioni profilo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="home-content" id="home-content">
+    <!-- Popolato da JS -->
+  </div>
+
+
+  <nav class="bottom-nav">
+    <button class="nav-tab active" type="button" data-tab="passport">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+      Passaporto
+    </button>
+    <button class="nav-tab" type="button" data-tab="dna" id="nav-dna">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3c0 4 8 4 8 8s-8 4-8 8"/></svg>
+      Wine DNA
+    </button>
+    <button class="nav-tab" type="button" data-tab="leaderboard" id="nav-leaderboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20V10M18 20V4M6 20v-4"/><path d="M4 20h16"/></svg>
+      Classifica
+    </button>
+  </nav>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN 3 — DETTAGLIO VINO
+══════════════════════════════════ -->
+<div class="screen" id="screen-wine">
+  <div class="wine-hero" id="wine-hero" data-theme="viola">
+    <button class="back-btn" id="wine-back-btn" type="button" aria-label="Torna indietro">←</button>
+    <span class="wine-bottle" id="wine-bottle" aria-hidden="true"><img src="/assets/story/bottle.png" alt="" width="47" height="84"></span>
+    <!-- Pagina cantina (tag NFC del banco): logo, se c'è, e scelta del vino. -->
+    <div class="cantina-logo" id="cantina-logo-box" hidden><img id="cantina-logo" alt=""></div>
+    <div class="wine-detail-eyebrow" id="wine-cantina-label">Cantina</div>
+    <h1 class="wine-detail-name" id="wine-name">Nome vino</h1>
+    <div class="wine-detail-meta" id="wine-meta">Annata · Vitigno · Territorio</div>
+    <div class="wine-select-row" id="wine-select-row" hidden>
+      <label class="input-label" for="wine-select">Che vino stai assaggiando?</label>
+      <select class="input-field wine-select" id="wine-select"></select>
+    </div>
+  </div>
+
+  <div class="wine-detail-content">
+    <p class="wine-desc" id="wine-desc">Descrizione del vino</p>
+    <p id="wine-status" role="status" aria-live="polite"></p>
+    <button class="btn-secondary" id="wine-retry-btn" type="button" hidden>Riprova il caricamento</button>
+
+    <div class="rating-section">
+      <div class="rating-section-title">La tua impressione</div>
+
+      <div class="slider-row">
+        <div class="slider-labels">
+          <span class="slider-label-name">Acidità</span>
+          <span class="slider-label-value" id="acidita-val">3</span>
+        </div>
+        <input type="range" min="1" max="5" value="3" id="slider-acidita" aria-label="Acidità" data-rating="acidita" style="--val: 50%;">
+        <div class="slider-ends"><span class="slider-end">Morbida</span><span class="slider-end">Tagliente</span></div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-labels">
+          <span class="slider-label-name">Corpo</span>
+          <span class="slider-label-value" id="corpo-val">3</span>
+        </div>
+        <input type="range" min="1" max="5" value="3" id="slider-corpo" aria-label="Corpo" data-rating="corpo" style="--val: 50%;">
+        <div class="slider-ends"><span class="slider-end">Etereo</span><span class="slider-end">Denso</span></div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-labels">
+          <span class="slider-label-name">Persistenza</span>
+          <span class="slider-label-value" id="persistenza-val">3</span>
+        </div>
+        <input type="range" min="1" max="5" value="3" id="slider-persistenza" aria-label="Persistenza" data-rating="persistenza" style="--val: 50%;">
+        <div class="slider-ends"><span class="slider-end">Breve</span><span class="slider-end">Lunghissima</span></div>
+      </div>
+    </div>
+
+    <div class="rating-section">
+      <div class="rating-section-title">Che emozione ti dà?</div>
+      <div class="emozione-grid" id="emozione-grid">
+        <button class="emo-chip" type="button" data-emotion="Sorpresa">Sorpresa</button>
+        <button class="emo-chip" type="button" data-emotion="Nostalgia">Nostalgia</button>
+        <button class="emo-chip" type="button" data-emotion="Energia">Energia</button>
+        <button class="emo-chip" type="button" data-emotion="Pace">Pace</button>
+        <button class="emo-chip" type="button" data-emotion="Complessità">Complessità</button>
+        <button class="emo-chip" type="button" data-emotion="Radici">Radici</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wine-cta">
+    <button class="btn-save" id="save-wine-btn" type="button">
+      Salva nel passaporto →
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN 4 — WINE DNA
+══════════════════════════════════ -->
+<div class="screen" id="screen-dna" data-theme="viola">
+  <div class="dna-top-bar">
+    <button class="dna-back" type="button" data-tab="passport" aria-label="Torna al passaporto">←</button>
+    <button class="gear-btn js-open-settings" type="button" aria-label="Impostazioni profilo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
+  <div class="dna-header">
+    <div class="dna-eyebrow">Il tuo profilo sensoriale</div>
+    <h1 class="dna-title">Wine DNA</h1>
+    <p class="dna-subtitle" id="dna-subtitle">Basato sui tuoi assaggi di oggi</p>
+  </div>
+
+  <div class="dna-content" id="dna-content">
+    <!-- Popolato da JS -->
+  </div>
+
+  <button class="share-btn" id="share-dna-btn" type="button">Crea la tua storia ↗</button>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN 5 — LEADERBOARD
+══════════════════════════════════ -->
+<div class="screen" id="screen-leaderboard">
+  <div class="dna-top-bar">
+    <button class="dna-back" type="button" data-tab="passport" aria-label="Torna al passaporto">←</button>
+  </div>
+  <div class="dna-header">
+    <div class="dna-eyebrow">Top Assaggiatori</div>
+    <h1 class="dna-title">Classifica</h1>
+    <p class="dna-subtitle">Vini diversi esplorati · partecipazione facoltativa</p>
+  </div>
+
+  <div class="leaderboard-content" id="leaderboard-content">
+    <!-- Popolato da JS -->
+  </div>
+</div>
+
+<!-- Storia: anteprima e PNG condividono lo stesso canvas. -->
+<dialog class="story-dialog" id="story-dialog" aria-labelledby="story-title" aria-describedby="story-intro">
+  <header class="story-heading">
+    <div><p class="story-eyebrow">Passaporto del vino · Wine DNA</p><h2 id="story-title">La tua storia, a modo tuo.</h2></div>
+    <button type="button" id="story-close-btn" class="story-close" aria-label="Chiudi la storia" autofocus>×</button>
+  </header>
+  <p class="story-intro" id="story-intro">I tuoi assaggi diventano un piccolo poster da portare con te.</p>
+  <div class="story-workspace">
+    <div class="story-art-column">
+      <div class="story-preview-wrap" id="story-preview-wrap" aria-busy="true">
+        <canvas id="story-preview" width="1080" height="1920" role="img" hidden>Anteprima della tua storia.</canvas>
+        <span class="story-preview-placeholder" aria-hidden="true">Un calice,<br>un ricordo.</span>
+      </div>
+      <div class="story-variants" role="group" aria-label="Scegli la composizione">
+        <button type="button" id="story-prev-btn" aria-label="Composizione precedente">←</button>
+        <span id="story-variant-label">Composizione 1 di 3</span>
+        <button type="button" id="story-next-btn" aria-label="Composizione successiva">→</button>
+      </div>
+    </div>
+    <div class="story-options">
+      <p class="story-summary" id="story-summary"></p>
+      <fieldset class="story-palette-field">
+        <legend>Il colore delle tue sensazioni</legend>
+        <div class="story-palettes" id="story-palettes" aria-label="Palette colori"></div>
+        <div class="story-theme-selection"><span id="story-theme-label"></span><button type="button" data-story-theme="auto" class="story-auto" aria-pressed="true">Automatico</button></div>
+      </fieldset>
+      <div class="story-toggles">
+        <label class="story-toggle" for="story-show-name"><span>Mostra il mio nome</span><input type="checkbox" id="story-show-name" checked></label>
+        <label class="story-toggle" for="story-show-details"><span>Aggiungi i valori sensoriali<small>Acidità, corpo e persistenza</small></span><input type="checkbox" id="story-show-details"></label>
+      </div>
+      <p class="story-note">Puoi cambiare stile: le tue sensazioni restano le stesse.</p>
+      <p class="story-status" id="story-status" role="status" aria-live="polite"></p>
+      <button type="button" id="story-retry-btn" class="story-auto" hidden>Riprova</button>
+    </div>
+  </div>
+  <footer class="story-footer">
+    <div class="story-actions">
+      <button type="button" id="story-share-btn" class="btn-primary" disabled>Condividi la storia ↗</button>
+      <button type="button" id="story-save-btn" class="btn-secondary" disabled>Salva immagine</button>
+    </div>
+    <p class="story-save-hint">Salvala e aggiungila alle tue storie Instagram.</p>
+  </footer>
+</dialog>
+
+<!-- ═══════════════════════════════
+     SETTINGS PANEL
+══════════════════════════════════ -->
+<div class="settings-overlay" id="settings-overlay"></div>
+<div class="settings-panel" id="settings-panel" inert role="dialog" aria-modal="true" aria-label="Impostazioni profilo">
+  <div class="settings-handle"></div>
+  <div class="settings-header">
+    <h2 class="settings-title">Il tuo profilo</h2>
+    <button class="settings-close" id="settings-close-btn" type="button" aria-label="Chiudi impostazioni">✕</button>
+  </div>
+  <div class="settings-body">
+    <div class="input-group">
+      <label class="input-label" for="settings-nome">Nome</label>
+      <input class="input-field" type="text" id="settings-nome" placeholder="Il tuo nome" autocomplete="given-name">
+    </div>
+    <div class="input-group">
+      <label class="input-label" for="settings-email">Email</label>
+      <input class="input-field" type="email" id="settings-email" placeholder="La tua email" autocomplete="email" readonly aria-readonly="true">
+    </div>
+  </div>
+    <div class="input-group" id="settings-leaderboard-group">
+      <label class="input-label" for="settings-nickname">Nickname per la classifica (max 60 caratteri)</label>
+      <input class="input-field" id="settings-nickname" maxlength="60" autocomplete="off">
+      <label><input type="checkbox" id="settings-leaderboard"> Voglio apparire nella classifica di questo evento con il mio nickname e il numero di vini diversi esplorati.</label>
+      <p class="empty-state-text">Facoltativo. Puoi ritirare la partecipazione qui in qualsiasi momento. I voti e il passaporto restano privati.</p>
+    </div>
+  <div class="settings-footer">
+    <button class="btn-secondary" id="settings-tutorial-btn" type="button">Rivedi il tutorial</button>
+    <button class="btn-primary" id="settings-save-btn" type="button">Salva modifiche →</button>
+    <button class="btn-secondary" id="settings-logout-btn" type="button">Esci dal profilo</button>
+  </div>
+</div>
+
+<!-- Guida rapida dopo l’accesso: il dialog mantiene la schermata corrente. -->
+<dialog class="tutorial-dialog" id="tutorial-dialog" aria-labelledby="tutorial-title" aria-describedby="tutorial-description">
+  <div class="tutorial-topline">
+    <span class="tutorial-eyebrow">Il tuo primo calice</span>
+    <button class="tutorial-skip" id="tutorial-skip-btn" type="button">Salta tutorial <span aria-hidden="true">×</span></button>
+  </div>
+  <div class="tutorial-art" aria-hidden="true">
+    <div data-tutorial-art>
+      <svg viewBox="0 0 200 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <rect class="tutorial-art-paper" x="44" y="17" width="49" height="87" rx="10" transform="rotate(-8 68 60)"/>
+        <path d="M62 29h12M64 92h6M125 20h16v22l10 16v42h-36V58l10-16Z"/>
+        <path class="tutorial-art-label" d="M116 66h34v22h-34z"/>
+        <path d="M99 44q13 8 0 16M104 33q26 19 0 38M158 29h10m-5-5v10"/>
+      </svg>
+      <span class="tutorial-sticker">Tocca. Scopri. Assaggia.</span>
+    </div>
+    <div data-tutorial-art hidden>
+      <svg viewBox="0 0 200 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <rect class="tutorial-art-paper" x="39" y="15" width="122" height="88" rx="12" transform="rotate(3 100 60)"/>
+        <path d="M58 38h84M58 59h84M58 80h84"/>
+        <circle class="tutorial-art-label" cx="82" cy="38" r="7"/><circle class="tutorial-art-label" cx="121" cy="59" r="7"/><circle class="tutorial-art-label" cx="97" cy="80" r="7"/>
+      </svg>
+      <span class="tutorial-sticker">Qui conta il tuo gusto.</span>
+    </div>
+    <div data-tutorial-art hidden>
+      <svg viewBox="0 0 200 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <rect class="tutorial-art-paper" x="55" y="12" width="90" height="97" rx="8" transform="rotate(-6 100 60)"/>
+        <path d="M74 28v66M89 37h36M89 47h23"/>
+        <circle class="tutorial-art-label" cx="108" cy="76" r="18"/><path d="m99 76 6 6 12-13M155 33h12m-6-6v12"/>
+      </svg>
+      <span class="tutorial-sticker">Ricordi da portare a casa.</span>
+    </div>
+    <div data-tutorial-art hidden>
+      <svg viewBox="0 0 200 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <circle class="tutorial-art-paper" cx="100" cy="60" r="48"/>
+        <path d="M82 21c0 26 36 26 36 52 0 13-18 21-18 26M118 21c0 26-36 26-36 52 0 13 18 21 18 26M86 33h28M92 45h16M87 68h26M85 80h30M94 91h12M153 26h12m-6-6v12M37 78h10m-5-5v10"/>
+      </svg>
+      <span class="tutorial-sticker">Un profilo tutto tuo.</span>
+    </div>
+  </div>
+  <div class="tutorial-content">
+    <p class="tutorial-count" id="tutorial-count"></p>
+    <h2 class="tutorial-title" id="tutorial-title" tabindex="-1"></h2>
+    <p class="tutorial-description" id="tutorial-description"></p>
+    <p class="tutorial-hint" id="tutorial-hint"></p>
+  </div>
+  <div class="tutorial-progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  <div class="tutorial-actions">
+    <button class="btn-secondary" id="tutorial-back-btn" type="button" hidden>Indietro</button>
+    <button class="btn-primary" id="tutorial-next-btn" type="button">Avanti →</button>
+  </div>
+</dialog>
+
+<!-- Prima di app.js: risponde a /api/* dentro il browser. -->
+<script src="demo/install.js" type="module"></script>
+<script src="app.js" type="module"></script>
+</body>
+</html>

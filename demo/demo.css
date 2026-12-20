@@ -1,0 +1,73 @@
+/* Solo demo: striscia in alto e tavolo con i tag simulati. Usa i token di style.css. */
+:root { --demo-bar: 44px; }
+
+.demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: var(--demo-bar);
+  padding: 0 var(--space-4);
+  background: var(--viola-notte);
+  color: var(--burro);
+  font-size: 16px;
+}
+.demo-bar button {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  background: none;
+  border: 0;
+  color: var(--rosa-luce);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.demo-bar button:focus-visible { outline-color: var(--burro); outline-offset: -3px; }
+
+.screen { min-height: calc(100dvh - var(--demo-bar)); }
+.back-btn { top: calc(var(--demo-bar) + 16px); }
+
+.demo-tavolo {
+  width: min(680px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 28px 20px 24px;
+  overflow-y: auto;
+  background: var(--burro);
+  color: var(--viola);
+  border: var(--stroke-cornice) solid var(--viola);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+.demo-tavolo::backdrop { background: var(--velo); }
+.demo-tavolo .onboarding-eyebrow { margin-bottom: var(--space-2); }
+.demo-title { font-family: var(--font-display); font-size: 40px; font-weight: 400; line-height: 1; text-transform: uppercase; }
+.demo-title:focus { outline: none; }
+.demo-title em { font-family: var(--font-blocco); font-style: normal; }
+.demo-intro { max-width: 34em; margin: var(--space-3) auto var(--space-4); font-size: 17px; }
+.demo-fogli { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); list-style: none; }
+.demo-foglio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 148px;
+  padding: var(--space-3);
+  background: var(--panna);
+  border: var(--stroke-segno) solid var(--viola);
+  border-radius: 20px;
+  text-decoration: none;
+}
+.demo-foglio strong { font-family: var(--font-display); font-size: 21px; font-weight: 400; line-height: 1.05; }
+.demo-foglio span { font-size: 15px; line-height: 1.1; color: var(--viola-notte); }
+.demo-foglio:active { transform: translateY(2px); }
+@media (hover: hover) and (pointer: fine) { .demo-foglio:hover { background: var(--rosa); } }
+.demo-nota { margin: var(--space-4) 0; font-size: 16px; }
+
+@media (min-width: 720px) {
+  .demo-tavolo { padding: 36px 40px 32px; }
+  .demo-fogli { gap: var(--space-4); }
+}

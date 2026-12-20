@@ -1,0 +1,38 @@
+{
+  "name": "wine-nfc-vetrina",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Passaporto del vino: app per fiere con tag NFC. Demo con dati inventati e codice del backend.",
+  "author": "Alessio",
+  "scripts": {
+    "demo": "node scripts/demo.cjs",
+    "build": "node scripts/build.cjs",
+    "verify:build": "node scripts/verify-build.cjs",
+    "postinstall": "prisma generate --schema server/prisma/schema.prisma",
+    "lint": "eslint app.js src demo server service-worker.js scripts",
+    "typecheck": "tsc -p jsconfig.quality.json",
+    "test": "vitest run",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run verify:build",
+    "test:db": "node server/scripts/test-db.cjs"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "@vercel/functions": "3.13.0",
+    "prisma": "^6.19.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "16.5.0",
+    "typescript": "5.9.3",
+    "vitest": "^4.1.11"
+  },
+  "engines": {
+    "node": ">=22.13.0 <23"
+  },
+  "overrides": {
+    "deepmerge-ts": "8.0.0",
+    "effect": "^3.22.1"
+  }
+}

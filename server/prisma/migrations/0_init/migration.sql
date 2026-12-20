@@ -1,0 +1,61 @@
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
+
+-- CreateTable
+CREATE TABLE "User" (
+    "id" TEXT NOT NULL,
+    "authSubject" TEXT,
+    "nome" TEXT,
+    "email" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Wine" (
+    "id" TEXT NOT NULL,
+    "nome" TEXT NOT NULL,
+    "cantina" TEXT NOT NULL,
+    "annata" TEXT,
+    "vitigno" TEXT,
+    "territorio" TEXT,
+    "tipo" TEXT,
+    "emoji" TEXT,
+    "desc" TEXT,
+    "colore" TEXT,
+
+    CONSTRAINT "Wine_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Tasting" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "wineId" TEXT NOT NULL,
+    "acidita" INTEGER NOT NULL,
+    "corpo" INTEGER NOT NULL,
+    "persistenza" INTEGER NOT NULL,
+    "emozione" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Tasting_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "User_authSubject_key" ON "User"("authSubject");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- CreateIndex
+CREATE INDEX "Tasting_userId_idx" ON "Tasting"("userId");
+
+-- CreateIndex
+CREATE INDEX "Tasting_wineId_idx" ON "Tasting"("wineId");
+
+-- AddForeignKey
+ALTER TABLE "Tasting" ADD CONSTRAINT "Tasting_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Tasting" ADD CONSTRAINT "Tasting_wineId_fkey" FOREIGN KEY ("wineId") REFERENCES "Wine"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
