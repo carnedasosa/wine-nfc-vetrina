@@ -42,11 +42,12 @@ Stack: JavaScript, Node.js, PostgreSQL con Prisma, Supabase Auth, Upstash Redis,
 
 ## Risultati
 
-- **37 accessi** e **45 assaggi salvati**, dalle metriche del servizio.
+- **Circa 60 persone** l'hanno usata, secondo la mia stima.
+- **44 assaggi salvati** dai visitatori, dalle metriche del servizio.
 - Nessun errore applicativo nei due giorni.
 - Catalogo finale: 103 vini di 17 cantine.
 
-**Cosa ho imparato.** Il primo giorno il catalogo copriva 10 cantine su 38 e i visitatori non hanno usato l'app. Il secondo, con più cantine, sono arrivati 44 dei 45 assaggi. La prossima volta parto dalla raccolta dei vini, non dal codice.
+**Cosa ho imparato.** Il primo giorno il catalogo copriva 10 cantine su 38 e i visitatori non hanno usato l'app. Il secondo, con più cantine, sono arrivati 44 assaggi. La prossima volta parto dalla raccolta dei vini, non dal codice.
 
 ## Com'è fatta questa versione
 
