@@ -47,8 +47,6 @@ Stack: JavaScript, Node.js, PostgreSQL con Prisma, Supabase Auth, Upstash Redis,
 - Nessun errore applicativo nei due giorni.
 - Catalogo finale: 103 vini di 17 cantine.
 
-**Cosa ho imparato.** Il primo giorno il catalogo copriva 10 cantine su 38 e i visitatori non hanno usato l'app. Il secondo, con più cantine, sono arrivati 44 assaggi. La prossima volta parto dalla raccolta dei vini, non dal codice.
-
 ## Com'è fatta questa versione
 
 | Cartella | Contenuto |
